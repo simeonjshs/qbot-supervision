@@ -1,6 +1,6 @@
-% Essai de simulink/gestion_commandes.m sans Simulink. Depuis la racine du dépôt :
+% Essai de liaison_simulink/gestion_commandes.m sans Simulink. Depuis le dossier serveur :
 %   matlab -batch "run('tests/test_gestion_commandes.m')"
-addpath(fullfile(fileparts(mfilename('fullpath')), '..', 'simulink'));
+addpath(fullfile(fileparts(mfilename('fullpath')), '..', 'liaison_simulink'));
 clear gestion_commandes
 aller = [3602 7 1 2.9 2.4]';
 
