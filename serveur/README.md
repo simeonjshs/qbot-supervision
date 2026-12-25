@@ -73,7 +73,12 @@ l'image, lance les tests dedans, vérifie que le serveur démarre, puis la publi
 `ghcr.io/simeonjshs/qbot-supervision`, avec les étiquettes `latest` et le numéro du
 commit. Une pull request vers `main` est testée de la même façon, sans publication.
 
-Pour utiliser cette image sans la construire :
+Il publie aussi `compose.yaml`, seul fichier nécessaire pour installer le serveur
+sur une autre machine :
+https://github.com/simeonjshs/qbot-supervision/releases/latest/download/compose.yaml
+(dépôt privé : ouvrir ce lien dans un navigateur connecté à GitHub).
+
+Dans le dossier où il a été téléchargé (ces deux commandes servent aussi à mettre à jour) :
 
 ```
 docker compose pull
