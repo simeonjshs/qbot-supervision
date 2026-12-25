@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supervision entrepôt QBot</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<aside class="panneau">
+  <header class="entete">
+    <h1>Supervision entrepôt</h1>
+    <span class="connexion" id="connexion" role="status">Connexion…</span>
+  </header>
+  <div class="utilisateur">
+    <span id="utilisateur"></span>
+    <button type="button" class="btn" id="deconnexion">Se déconnecter</button>
+  </div>
+
+  <section class="carte carte-robot">
+    <label class="titre-champ" for="robotSel">Robot à piloter</label>
+    <select id="robotSel" class="champ champ-robot" disabled></select>
+
+    <div class="identite">
+      <span class="pastille"></span>
+      <span class="nom" id="nom"></span>
+      <span class="etat" id="etat">—</span>
+    </div>
+
+    <div class="pose">
+      <div><div class="legende-champ">x (m)</div><div class="mesure" id="x">—</div></div>
+      <div><div class="legende-champ">y (m)</div><div class="mesure" id="y">—</div></div>
+      <div><div class="legende-champ">θ (°)</div><div class="mesure" id="theta">—</div></div>
+    </div>
+
+    <div class="details">
+      <div><span class="discret">Identifiant</span><span class="mono" id="identifiant">—</span></div>
+      <div><span class="discret">Adresse IP</span><span class="mono" id="ip">—</span></div>
+      <div><span class="discret">Vitesse</span><span class="mono" id="vitesse">—</span></div>
+      <div><span class="discret">Mission</span><span class="mission" id="mission">—</span></div>
+      <div><span class="discret">Dernier paquet</span><span class="mono" id="paquet">—</span></div>
+      <div class="batterie">
+        <span class="discret">Batterie</span>
+        <span class="jauge"><span id="jauge"></span></span>
+        <span class="mono" id="batterie">—</span>
+      </div>
+    </div>
+    <button type="button" class="btn" id="oublier" hidden>Oublier ce robot</button>
+  </section>
+
+  <section class="carte carte-commandes">
+    <h2>Envoyer à un point</h2>
+    <form class="cible" id="cible" novalidate>
+      <div><label class="legende-champ" for="tx">X (m)</label><input id="tx" class="champ" value="1.00" inputmode="decimal" autocomplete="off"></div>
+      <div><label class="legende-champ" for="ty">Y (m)</label><input id="ty" class="champ" value="2.00" inputmode="decimal" autocomplete="off"></div>
+      <button class="btn btn-principal">Envoyer</button>
+    </form>
+    <div class="actions">
+      <button type="button" class="btn" data-action="prendre">Prendre colis</button>
+      <button type="button" class="btn" data-action="deposer">Déposer colis</button>
+      <button type="button" class="btn" data-action="attendre">Attendre</button>
+      <button type="button" class="btn" data-action="rentrer">Rentrer à la base</button>
+    </div>
+    <button type="button" class="btn btn-urgence" data-action="stop">Arrêt d'urgence</button>
+    <p class="erreur" id="erreur" role="alert" hidden></p>
+  </section>
+
+  <section class="carte carte-commandes" id="zoneBase" hidden>
+    <h2>Zone base</h2>
+    <div class="position-base"><span class="discret">Position</span><span class="mono" id="positionBase">—</span></div>
+    <button type="button" class="btn" id="placerBase" aria-pressed="false">Placer sur la carte</button>
+    <div class="actions">
+      <button type="button" class="btn" id="baseIci">Position du robot</button>
+      <button type="button" class="btn" id="supprimerBase">Supprimer</button>
+    </div>
+    <p class="erreur" id="erreurBase" role="alert" hidden></p>
+  </section>
+
+  <section class="carte carte-journal">
+    <h2>Journal UDP<span id="journalRobot"></span></h2>
+    <div class="journal" id="journal"></div>
+  </section>
+</aside>
+
+<main class="carte carte-arene">
+  <div class="entete-arene">
+    <h2>Carte de la salle</h2>
+    <span>Carte SLAM · 1 case = 1 m · cliquer un robot pour le sélectionner</span>
+  </div>
+
+  <p class="consigne" id="consigne" role="status" hidden></p>
+  <div class="arene" id="arene">
+    <img class="slam" id="slam" alt="Carte SLAM de la salle : murs et obstacles en noir" hidden>
+    <svg class="quadrillage" id="quadrillage" preserveAspectRatio="none" aria-hidden="true"><path></path></svg>
+    <span class="origine" id="origine" hidden>(0,0)</span>
+    <div class="base apercu" id="apercuBase" hidden></div>
+    <div class="trajet" id="trajet" hidden></div>
+    <div class="point-cible" id="pointCible" hidden></div>
+    <p class="attente" id="attente" hidden>En attente d'un QBot…</p>
+  </div>
+
+  <div class="legende" id="legende">
+    <span>Noir : obstacle · gris : inconnu</span>
+    <span>Pointillés : trajet vers la cible en cours</span>
+  </div>
+</main>
+
+<template id="modeleRobot">
+  <div class="base"></div>
+  <button type="button" class="robot">
+    <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path d="M30 17 L37 17 L37 23 L30 23 Z M14 13 L28 20 L14 27 Z" fill="#fff"></path></svg>
+  </button>
+  <span class="etiquette"></span>
+</template>
+</body>
+</html>
