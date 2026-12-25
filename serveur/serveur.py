@@ -28,7 +28,7 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from base import Base
+from base import CHEMIN_BASE, Base
 from carte import CarteInvalide, lire_carte
 from comptes import ADMINISTRATEUR, OPERATEUR, CompteInvalide, Comptes, TropDEssais
 from flotte import COTE_BASE, CommandeInvalide, Flotte
@@ -206,7 +206,7 @@ def main():
     options.add_argument("--port", type=int, default=8000, help="port de la page web")
     options.add_argument("--hote-udp", default="0.0.0.0", help="interface d'écoute des robots")
     options.add_argument("--port-udp", type=int, default=5005, help="port d'écoute des robots")
-    options.add_argument("--base", default=Path(__file__).parent / "supervision.db",
+    options.add_argument("--base", default=CHEMIN_BASE,
                          help="fichier de la base SQLite")
     options.add_argument("--carte", default=WEB / "carte_salle.mat",
                          help="fichier MATLAB de la carte SLAM")

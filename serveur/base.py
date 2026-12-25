@@ -1,7 +1,12 @@
 """Base SQLite : robots connus, zones base, commandes envoyées et journal des échanges."""
 
+import os
 import sqlite3
 import time
+from pathlib import Path
+
+# SUPERVISION_BASE est définie dans l'image Docker.
+CHEMIN_BASE = os.environ.get("SUPERVISION_BASE", Path(__file__).parent / "supervision.db")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS robots (

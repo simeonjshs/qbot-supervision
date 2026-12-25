@@ -1,0 +1,35 @@
+name: qbot-supervision
+
+services:
+  supervision:
+    build: .
+    image: qbot-supervision
+    restart: unless-stopped
+    ports:
+      # Interface accessible depuis ce PC seulement. Pour l'ouvrir au réseau, en
+      # HTTP non chiffré : "8000:8000"
+      - "127.0.0.1:8000:8000"
+      - "5005:5005/udp" # robots
+    volumes:
+      - donnees:/donnees
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # QBot simulé, pour un essai : docker compose --profile simulation up
+  qbot-simule:
+    profiles: [simulation]
+    build: .
+    image: qbot-supervision
+    command: ["python", "qbot_simule.py", "--serveur", "supervision"]
+    depends_on:
+      supervision:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  donnees: # comptes, robots, zones base, journal

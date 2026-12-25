@@ -35,11 +35,42 @@ puis obéit à l'écran. Le relancer pour qu'il reprenne son trajet.
 - `carte.py` : lecture de la carte SLAM
 - `simulateur.py` : QBots simulés en Python (id à partir de 101)
 - `qbot_simule.py` : un QBot simulé qui se déplace seul
+- `Dockerfile`, `compose.yaml` : exécution dans un conteneur Alpine
 - `liaison_simulink/` : bloc qui relie un modèle Simulink / QUARC à ce serveur
 - `web/` : écran de supervision
 
 Tests : `python -m unittest discover tests`, et pour la partie MATLAB
 `matlab -batch "run('tests/test_gestion_commandes.m')"`
+
+## Docker
+
+Image basée sur Alpine Linux, sans autre dépendance que Python. Depuis ce dossier :
+
+```
+docker compose up -d --build
+docker compose exec supervision python comptes.py ajouter NOM --role administrateur
+```
+
+Puis ouvrir http://127.0.0.1:8000. Avec un QBot simulé en plus :
+
+```
+docker compose --profile simulation up -d --build
+```
+
+- `docker compose logs -f` : messages du serveur
+- `docker compose --profile simulation down` : arrêter
+- `docker compose down -v` : arrêter **et effacer** comptes, robots et zones base
+
+Les données sont dans le volume `donnees`, séparé du `supervision.db` de ce
+dossier : les comptes sont à recréer. La carte est copiée dans l'image : relancer
+la première commande après l'avoir remplacée. Le port 8000 n'est ouvert que sur ce
+PC, le port 5005/udp l'est à tout le réseau (`compose.yaml`).
+
+Un serveur Linux est conseillé pour les vrais robots. Avec Docker Desktop (Windows,
+macOS), les paquets passent par un relais : tous les robots semblent avoir la même
+adresse IP, et ceux qui écoutent sur un autre port que celui d'envoi (« port de
+réponse » non nul, cas des blocs UDP de Simulink) ne reçoivent pas les commandes,
+**y compris l'arrêt d'urgence**. Avec QUARC, le port de réponse est 0.
 
 ## Comptes
 
