@@ -1,0 +1,4 @@
+# N'envoyer que le nécessaire : ni la base de données, ni les tests, ni les fichiers MATLAB.
+*
+!*.py
+!web

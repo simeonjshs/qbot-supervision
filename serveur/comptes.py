@@ -19,7 +19,8 @@ import sqlite3
 import threading
 import time
 import unicodedata
-from pathlib import Path
+
+from base import CHEMIN_BASE
 
 ADMINISTRATEUR, OPERATEUR = "administrateur", "operateur"
 DUREE_SESSION = 12 * 3600  # s sans activité ; une page ouverte compte comme activité
@@ -188,8 +189,7 @@ def _demander_mot_de_passe():
 
 def main():
     options = argparse.ArgumentParser(description="Comptes de la supervision")
-    options.add_argument("--base", default=Path(__file__).parent / "supervision.db",
-                         help="fichier de la base SQLite")
+    options.add_argument("--base", default=CHEMIN_BASE, help="fichier de la base SQLite")
     actions = options.add_subparsers(dest="action", required=True)
     ajouter = actions.add_parser("ajouter", help="créer un compte")
     ajouter.add_argument("nom")
