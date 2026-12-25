@@ -1,6 +1,6 @@
 name: Image Docker
 
-# Push sur main : tester puis publier l'image. Pull request vers main : tester seulement.
+# Push sur main : tester puis publier l'image et compose.yaml. Pull request vers main : tester seulement.
 on:
   push:
     branches: [main]
@@ -11,14 +11,13 @@ on:
 concurrency:
   group: docker-${{ github.ref }}
 
-permissions:
-  contents: read
-  packages: write
-
 jobs:
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
     env:
       IMAGE: ghcr.io/simeonjshs/qbot-supervision
     defaults:
@@ -51,3 +50,25 @@ jobs:
           docker tag "$IMAGE:latest" "$IMAGE:$GITHUB_SHA"
           docker push "$IMAGE:$GITHUB_SHA"
           docker push "$IMAGE:latest"
+
+  # Lien fixe : https://github.com/simeonjshs/qbot-supervision/releases/latest/download/compose.yaml
+  release:
+    needs: image
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Une seule Release, recréée à chaque fois pour qu'elle pointe sur le bon commit.
+      - name: Publier compose.yaml
+        run: |
+          gh release delete derniere-version --cleanup-tag --yes || echo "Première publication"
+          gh release create derniere-version serveur/compose.yaml \
+            --target "$GITHUB_SHA" \
+            --title "Dernière version" \
+            --notes "Télécharger compose.yaml, puis dans son dossier : docker compose pull, et docker compose up -d"
