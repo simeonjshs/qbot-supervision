@@ -1,7 +1,7 @@
 """Paquets UDP échangés avec les QBots : vecteurs de `double` little-endian.
 
 Toutes les valeurs ont le même type et chaque paquet une taille fixe, pour être
-reliés tels quels à un bloc Simulink (voir simulink/ et README.md).
+reliés tels quels à un bloc Simulink (voir liaison_simulink/ et README.md).
 """
 
 import math
@@ -13,7 +13,7 @@ CODE_COMMANDE = 3602
 FORMAT_POSE = struct.Struct("<11d")
 FORMAT_COMMANDE = struct.Struct("<5d")
 
-# L'indice dans la liste est le code transmis. Même ordre dans simulink/*.m.
+# L'indice dans la liste est le code transmis. Même ordre dans liaison_simulink/*.m.
 ETATS = ["ATTENTE", "EN ROUTE", "RETOUR BASE", "CHARGEMENT", "ARRÊT"]
 ACTIONS = ["attendre", "aller_a", "rentrer", "prendre", "deposer", "stop"]
 
