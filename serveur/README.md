@@ -78,7 +78,7 @@ sur une autre machine :
 https://github.com/simeonjshs/qbot-supervision/releases/latest/download/compose.yaml
 (dépôt privé : ouvrir ce lien dans un navigateur connecté à GitHub).
 
-Dans le dossier où il a été téléchargé :
+Dans le dossier où il a été téléchargé (ces deux commandes servent aussi à mettre à jour) :
 
 ```
 docker compose pull

@@ -67,8 +67,12 @@ jobs:
       # Une seule Release, recréée à chaque fois pour qu'elle pointe sur le bon commit.
       - name: Publier compose.yaml
         run: |
+          # Sans « build » : hors du dépôt, Docker doit télécharger l'image, pas la construire.
+          sed '/^    build: \.$/d' serveur/compose.yaml > compose.yaml
+          if grep -q 'build:' compose.yaml; then echo "build restant dans compose.yaml"; exit 1; fi
+          docker compose config --quiet
           gh release delete derniere-version --cleanup-tag --yes || echo "Première publication"
-          gh release create derniere-version serveur/compose.yaml \
+          gh release create derniere-version compose.yaml \
             --target "$GITHUB_SHA" \
             --title "Dernière version" \
-            --notes "Télécharger compose.yaml, puis dans son dossier : docker compose pull, et docker compose up -d"
+            --notes "Télécharger compose.yaml, puis dans son dossier : docker compose up -d. Pour mettre à jour : docker compose pull, puis docker compose up -d"
