@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · Supervision entrepôt QBot</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="connexion.js" defer></script>
+</head>
+<body class="page-connexion">
+<main class="carte carte-connexion">
+  <h1>Supervision entrepôt</h1>
+  <form id="formulaire" method="post">
+    <div>
+      <label class="titre-champ" for="nom">Nom d'utilisateur</label>
+      <input id="nom" class="champ champ-robot" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required autofocus>
+    </div>
+    <div>
+      <label class="titre-champ" for="motDePasse">Mot de passe</label>
+      <input id="motDePasse" class="champ champ-robot" type="password" autocomplete="current-password" maxlength="200" required>
+    </div>
+    <p class="erreur" id="erreur" role="alert" hidden></p>
+    <button class="btn btn-principal" id="valider">Se connecter</button>
+  </form>
+</main>
+</body>
+</html>

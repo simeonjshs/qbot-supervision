@@ -1,4 +1,4 @@
-"""Base SQLite : robots connus, commandes envoyées et journal des échanges."""
+"""Base SQLite : robots connus, zones base, commandes envoyées et journal des échanges."""
 
 import sqlite3
 import time
@@ -16,6 +16,11 @@ CREATE TABLE IF NOT EXISTS robots (
     y                   REAL,
     theta               REAL,
     batterie            REAL
+);
+CREATE TABLE IF NOT EXISTS zones_base (
+    robot_id  TEXT PRIMARY KEY REFERENCES robots(id) ON DELETE CASCADE,
+    x         REAL NOT NULL,
+    y         REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS commandes (
     seq       INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -67,6 +72,16 @@ class Base:
 
     def supprimer_robot(self, id):
         self._ecrire("DELETE FROM robots WHERE id = ?", (id,))
+
+    def zones_base(self):
+        return {z["robot_id"]: (z["x"], z["y"]) for z in self._sql.execute("SELECT * FROM zones_base")}
+
+    def definir_zone_base(self, robot_id, x, y):
+        self._ecrire("INSERT OR REPLACE INTO zones_base (robot_id, x, y) VALUES (?, ?, ?)",
+                     (robot_id, x, y))
+
+    def supprimer_zone_base(self, robot_id):
+        self._ecrire("DELETE FROM zones_base WHERE robot_id = ?", (robot_id,))
 
     def ajouter_commande(self, robot_id, action, x, y, apres=0):
         """Enregistre une commande et renvoie son numéro de séquence.

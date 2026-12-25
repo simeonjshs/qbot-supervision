@@ -14,8 +14,7 @@ from dataclasses import dataclass, field
 
 from protocole import ACTIONS, PaquetInvalide, decoder_pose, encoder_commande
 
-ARENE = 3.6  # côté de l'arène (m)
-BASE_CHARGE = (0.40, 0.30)
+COTE_BASE = 0.5  # m, côté de la zone base (carrée) d'un robot
 DELAI_HORS_LIGNE = 1.0  # s sans paquet
 DELAI_RELANCE = 0.2  # s entre deux envois d'une commande non confirmée
 DELAI_ALERTE = 2.0  # s sans ACK avant de prévenir l'opérateur
@@ -57,6 +56,7 @@ class Robot:
     etat: str = "ATTENTE"
     mission: str = "Aucune"
     cible: tuple[float, float] | None = None
+    base: tuple[float, float] | None = None  # centre de sa zone base
     en_ligne: bool = False
     seq_en_cours: int | None = None
     seq_recue: int = 0  # dernière commande que le robot dit avoir reçue
@@ -74,15 +74,17 @@ def _nombre(valeur, erreur):
 
 
 class Flotte:
-    def __init__(self, base, hote="0.0.0.0", port=5005):
+    def __init__(self, base, carte, hote="0.0.0.0", port=5005):
+        self.carte = carte
         self._verrou = threading.RLock()
         self._base = base
         self._robots = {}
+        zones_base = base.zones_base()
         for ligne in base.robots():
             age = max(DELAI_HORS_LIGNE, time.time() - ligne["dernier_paquet"])
             robot = Robot(ligne["numero"], ligne["id"], ligne["nom"], ligne["ip"], ligne["port"],
                           time.monotonic() - age, ligne["x"], ligne["y"], ligne["theta"],
-                          ligne["batterie"])
+                          ligne["batterie"], base=zones_base.get(ligne["id"]))
             robot.journal.extend(
                 (l["date"], l["texte"]) for l in base.journal(robot.id, LIGNES_JOURNAL))
             self._robots[robot.id] = robot
@@ -126,6 +128,7 @@ class Flotte:
                     "etat": r.etat,
                     "mission": r.mission,
                     "cible": r.cible,
+                    "base": r.base,
                     "alerte": r.alerte,
                     "journal": [{"date": date, "texte": texte} for date, texte in r.journal],
                 }
@@ -139,11 +142,12 @@ class Flotte:
             if not isinstance(action, str) or action not in ACTIONS:
                 raise CommandeInvalide("Action inconnue.")
             if action == "aller_a":
-                erreur = CommandeInvalide("Coordonnées attendues en mètres.")
-                x, y = (min(ARENE, max(0.0, _nombre(v, erreur))) for v in (x, y))
+                x, y = self._point(x, y)
                 libelle = f"ALLER_À ({x:.2f} ; {y:.2f})"
             else:
-                x, y = BASE_CHARGE if action == "rentrer" else (None, None)
+                if action == "rentrer" and r.base is None:
+                    raise CommandeInvalide(f"{r.nom} n'a pas de zone base.")
+                x, y = r.base if action == "rentrer" else (None, None)
                 libelle = {"rentrer": "RENTRER", "prendre": "PRENDRE colis",
                            "deposer": "DÉPOSER colis", "attendre": "ATTENDRE",
                            "stop": "STOP_URGENCE"}[action]
@@ -160,6 +164,24 @@ class Flotte:
             self._envoyer(r)
             return seq
 
+    def definir_base(self, robot_id, x, y):
+        """Place la zone base du robot, centrée sur (x, y), ou la supprime si x et y valent None."""
+        with self._verrou:
+            r = self._trouver(robot_id)
+            if x is None and y is None:
+                self._base.supprimer_zone_base(r.id)
+                r.base = None
+                self._noter(r, "Zone base supprimée")
+                return
+            x, y = self._point(x, y)
+            for autre in self._robots.values():
+                if autre is not r and autre.base and max(
+                        abs(x - autre.base[0]), abs(y - autre.base[1])) < COTE_BASE:
+                    raise CommandeInvalide(f"Trop près de la zone base de {autre.nom}.")
+            self._base.definir_zone_base(r.id, x, y)
+            r.base = (x, y)
+            self._noter(r, f"Zone base ({x:.2f} ; {y:.2f})")
+
     def oublier(self, robot_id):
         """Supprime un robot hors ligne et son historique."""
         with self._verrou:
@@ -168,6 +190,13 @@ class Flotte:
                 raise CommandeInvalide(f"{r.nom} est en ligne : impossible de l'oublier.")
             self._base.supprimer_robot(r.id)
             del self._robots[r.id]
+
+    def _point(self, x, y):
+        erreur = CommandeInvalide("Coordonnées attendues en mètres.")
+        x, y = _nombre(x, erreur), _nombre(y, erreur)
+        if not self.carte.contient(x, y):
+            raise CommandeInvalide("Point en dehors de la carte.")
+        return x, y
 
     def _trouver(self, robot_id):
         r = self._robots.get(robot_id) if isinstance(robot_id, str) else None
