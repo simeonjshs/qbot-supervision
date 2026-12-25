@@ -1,0 +1,53 @@
+name: Image Docker
+
+# Push sur main : tester puis publier l'image. Pull request vers main : tester seulement.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Deux push rapprochés : publier dans l'ordre, pour que « latest » soit le dernier.
+concurrency:
+  group: docker-${{ github.ref }}
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IMAGE: ghcr.io/simeonjshs/qbot-supervision
+    defaults:
+      run:
+        working-directory: serveur
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Construire l'image
+        run: docker compose build supervision
+
+      - name: Lancer les tests dans l'image
+        run: docker run --rm -v "$PWD/tests:/app/tests:ro" "$IMAGE" python -m unittest discover tests
+
+      - name: Vérifier que le serveur démarre
+        run: |
+          docker compose up -d --no-build --wait --wait-timeout 60 supervision
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8000/connexion
+
+      - name: Messages du serveur en cas d'échec
+        if: failure()
+        run: docker compose logs
+
+      - name: Publier l'image
+        if: github.event_name == 'push'
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$JETON" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$IMAGE:latest" "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"

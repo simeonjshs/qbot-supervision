@@ -20,5 +20,6 @@ python comptes.py ajouter NOM --role administrateur   # la première fois
 python serveur.py
 ```
 
-Puis ouvrir http://127.0.0.1:8000. Le reste (comptes, carte SLAM, zones base,
+Puis ouvrir http://127.0.0.1:8000. Avec Docker : `docker compose up -d --build`.
+Le reste (Docker, comptes, carte SLAM, zones base,
 liaison Simulink, protocole UDP) est décrit dans [`serveur/README.md`](serveur/README.md).

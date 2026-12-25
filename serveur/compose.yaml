@@ -3,7 +3,7 @@ name: qbot-supervision
 services:
   supervision:
     build: .
-    image: qbot-supervision
+    image: ghcr.io/simeonjshs/qbot-supervision:latest
     restart: unless-stopped
     ports:
       # Interface accessible depuis ce PC seulement. Pour l'ouvrir au réseau, en
@@ -20,7 +20,7 @@ services:
   qbot-simule:
     profiles: [simulation]
     build: .
-    image: qbot-supervision
+    image: ghcr.io/simeonjshs/qbot-supervision:latest
     command: ["python", "qbot_simule.py", "--serveur", "supervision"]
     depends_on:
       supervision:

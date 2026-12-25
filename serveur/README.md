@@ -66,6 +66,26 @@ dossier : les comptes sont à recréer. La carte est copiée dans l'image : rela
 la première commande après l'avoir remplacée. Le port 8000 n'est ouvert que sur ce
 PC, le port 5005/udp l'est à tout le réseau (`compose.yaml`).
 
+### Image publiée par GitHub
+
+À chaque push sur `main`, GitHub Actions (`.github/workflows/docker.yml`) construit
+l'image, lance les tests dedans, vérifie que le serveur démarre, puis la publie sur
+`ghcr.io/simeonjshs/qbot-supervision`, avec les étiquettes `latest` et le numéro du
+commit. Une pull request vers `main` est testée de la même façon, sans publication.
+
+Pour utiliser cette image sans la construire :
+
+```
+docker compose pull
+docker compose up -d
+```
+
+Si le dépôt est privé, l'image l'est aussi : faire d'abord
+`docker login ghcr.io -u NOM_GITHUB`, avec comme mot de passe un jeton GitHub
+(classic) qui a le droit `read:packages`.
+
+### Vrais robots
+
 Un serveur Linux est conseillé pour les vrais robots. Avec Docker Desktop (Windows,
 macOS), les paquets passent par un relais : tous les robots semblent avoir la même
 adresse IP, et ceux qui écoutent sur un autre port que celui d'envoi (« port de
